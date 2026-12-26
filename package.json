@@ -1,0 +1,16 @@
+{
+  "name": "open-language-core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "demo": "npm run build && node examples/learn.mjs",
+    "pack": "node sdk/pack.mjs",
+    "contributor": "node contributor/local.mjs"
+  },
+  "devDependencies": {"typescript": "5.8.3"}
+}
