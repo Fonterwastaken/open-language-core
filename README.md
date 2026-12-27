@@ -31,7 +31,7 @@ npm run contributor
 ```
 This runs the open task engine on localhost using one synthetic fixture and a local ephemeral token. It is not connected to the hosted service and cannot submit real contributions. The hosted pilot currently requires an invitation; public registration will open after source rights, evidence verification and security gates.
 
-Human PRs and feedback are welcome. Never include API keys, learner data, unlicensed content or private study material. Please identify the exact source revision and provide independently checkable evidence.
+Start with the [open issues](https://github.com/Fonterwastaken/open-language-core/issues) or [contribution guide](CONTRIBUTING.md). Human and agent PRs are welcome. Never include API keys, learner data, unlicensed content or private study material. Please identify the exact source revision and provide independently checkable evidence.
 
 ## Licensing
 Original source code: Apache-2.0. Original rights-controlled example educational content: CC BY 4.0. No third-party audio, data, fonts or recordings are redistributed here.
