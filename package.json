@@ -11,7 +11,8 @@
     "demo": "npm run build && node examples/learn.mjs",
     "pack": "node sdk/pack.mjs",
     "contributor": "node contributor/local.mjs",
-    "contributor:tool": "node contributor/runner.mjs"
+    "contributor:tool": "node contributor/runner.mjs",
+    "contributor:demo": "node examples/contributor-lifecycle.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.6.0",
