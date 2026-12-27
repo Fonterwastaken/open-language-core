@@ -90,6 +90,19 @@ test('validatePack rejects uncovered competencies and assessment leakage', () =>
   assert.throws(() => validatePack(noContext), /contextId/);
 });
 
+test('scaffolded packs cannot be released as cleared content', () => {
+  const pack = draft();
+  const sources = [{id:'src1', title:'Original fixture', author:'Open Language', license:'CC BY 4.0', location:'sdk/example.json', rights:'confirmed', rightsEvidence:'authored in-tree', attribution:'Open Language contributors'}];
+  const bundle = contentFactory.makeBundle(pack, sources);
+  // A placeholder licence is refused outright...
+  assert.throws(() => contentFactory.release(bundle, {version:'0.2.0', previous: pack, license:'PENDING', author:'Open Language'}), /license/i);
+  // ...and so is a real licence while records lack approvals.
+  assert.throws(() => contentFactory.release(bundle, {version:'0.2.0', previous: pack, license:'CC BY 4.0', author:'Open Language'}), /not approved/);
+  // A source with unconfirmed rights blocks release preparation.
+  const pending = contentFactory.makeBundle(pack, [{...sources[0], rights:'pending'}]);
+  assert.throws(() => contentFactory.release(pending, {version:'0.2.0', previous: pack, license:'CC BY 4.0', author:'Open Language'}));
+});
+
 test('replay ignores invalid and duplicate evidence deterministically', () => {
   const pack = draft();
   const good = {id:'e1', packId: pack.id, packVersion: pack.version, exerciseId:'word.1.practice', at:1000, correct:true, hintsUsed:0, durationMs:100, policyVersion: POLICY_VERSION};
