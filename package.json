@@ -10,7 +10,15 @@
     "test": "npm run build && node --test tests/*.test.mjs",
     "demo": "npm run build && node examples/learn.mjs",
     "pack": "node sdk/pack.mjs",
-    "contributor": "node contributor/local.mjs"
+    "contributor": "node contributor/local.mjs",
+    "contributor:tool": "node contributor/runner.mjs"
   },
-  "devDependencies": {"typescript": "5.8.3"}
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "typescript": "5.8.3"
+  }
 }

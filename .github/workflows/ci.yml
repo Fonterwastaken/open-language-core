@@ -1,0 +1,38 @@
+name: Public Core CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check public snapshot manifest
+        shell: bash
+        run: |
+          manifest="$RUNNER_TEMP/core-checksums.txt"
+          sed -n '/^```text$/,/^```$/p' AUDIT.md | sed '1d;$d' > "$manifest"
+          sha256sum --strict --check "$manifest"
+          diff -u <(git ls-files | sed '/^AUDIT\.md$/d' | LC_ALL=C sort) \
+            <(cut -c 67- "$manifest" | LC_ALL=C sort)
+      - run: npm ci --ignore-scripts
+      - run: npm test
