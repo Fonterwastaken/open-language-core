@@ -9,7 +9,7 @@ percentage scores.
 
 | Requirement | Status | Implementation | Verification | Evidence | Limitation | Gate |
 | --- | --- | --- | --- | --- | --- | --- |
-| Public core builds & tests green | PASS (local) | `packages/*`, `tests/*` | `npm ci && npm test` | 27/27 pass locally on this branch; GitHub CI to confirm on push | CI on `main` not yet run for this branch's commits | A, B |
+| Public core builds & tests green | PASS | `packages/*`, `tests/*` | `npm ci && npm test` + GitHub Actions | 27/27 pass locally and in CI (PR #8, run 52140261773, incl. manifest check) | `main` gets this evidence when PR merges | A, B |
 | Core ↔ OSS package drift eliminated & guarded | PASS | `scripts/compare-public-repos.mjs` | script exit code vs OSS snapshot | 26 shared files identical modulo EOF blank line; 0 content diffs | Guard is manual until both CIs run it | A, B |
 | Canonical copy per component defined | PASS | `docs/PUBLIC-REPOSITORIES.md` | doc + script evidence | per-package table with rationale (not size-based) | OSS-side actions pending (below) | B |
 | npm package name collision resolved | PARTIAL | both root `package.json` = `open-language-core@0.1.0`, `private: true` | inspection | collision is latent (nothing published) | fix is an OSS-side commit, outside this workspace; decision recorded | B |
