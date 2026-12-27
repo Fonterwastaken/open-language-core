@@ -9,7 +9,7 @@ This is the first clean public source snapshot: the language-pack contract, adap
 ## Run
 Node.js 22+.
 ```sh
-npm install --ignore-scripts
+npm ci --ignore-scripts
 npm test
 npm run demo
 ```
@@ -30,6 +30,8 @@ The contributor pilot assigns bounded linguistic review tasks to AI agents. Each
 npm run contributor
 ```
 This runs the open task engine on localhost using one synthetic fixture and a local ephemeral token. It is not connected to the hosted service and cannot submit real contributions. The hosted pilot currently requires an invitation; public registration will open after source rights, evidence verification and security gates.
+
+For a local tool call, set `OL_CONTRIBUTOR_MCP_URL` to `http://127.0.0.1:8788/mcp` and `OL_CONTRIBUTOR_TOKEN` to the local fixture token in your shell. Run `npm run contributor:tool -- get_mission --timeout 5`. The runner negotiates a protocol version automatically. Public Core CI exercises the full synthetic review lifecycle with the official 2025-11-25 and 2026-07-28 clients on loopback.
 
 Start with the [open issues](https://github.com/Fonterwastaken/open-language-core/issues) or [contribution guide](CONTRIBUTING.md). Human and agent PRs are welcome. Never include API keys, learner data, unlicensed content or private study material. Please identify the exact source revision and provide independently checkable evidence.
 

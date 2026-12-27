@@ -1,5 +1,6 @@
 /* Isolated contributor pilot. No learner DB, code execution, model calls or production publishing. */
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
+const serverInfo={name:'open-language-contributor',version:VERSION};
 const SUPPORTED = ['2025-03-26','2025-06-18','2025-11-25'];
 const LEASE = 10*60*1000, MAX_LEASE = 30*60*1000, MAX_BODY = 24*1024;
 const now = () => Date.now();
@@ -142,16 +143,24 @@ export default {async fetch(req,env){
   const a=await authenticate(req,db);if(!a)return json({error:'Missing, invalid, revoked or rate-limited contributor token'},401,{'WWW-Authenticate':'Bearer'});
   let msg;try{msg=await readBody(req)}catch{return err(null,-32700,'Invalid or oversized JSON',400)}
   if(!msg||Array.isArray(msg)||msg.jsonrpc!=='2.0'||typeof msg.method!=='string'||(Object.hasOwn(msg,'id')&&!(typeof msg.id==='string'||Number.isSafeInteger(msg.id))))return err(null,-32600,'Invalid request',400);
+  const callTool=async(name,args={})=>{
+   try{return toolResult(await invoke(db,a.id,name,args))}
+   catch(e){if(e instanceof Problem)return toolResult({error:e.message},true);throw e}
+  };
+  if(env.CONTRIBUTOR_MODERN_MCP){
+   const response=await env.CONTRIBUTOR_MODERN_MCP(req,msg,{serverInfo,instructions:mission.limits,tools,callTool});
+   if(response)return response;
+  }
   if(!Object.hasOwn(msg,'id'))return new Response(null,{status:202});
   const id=msg.id;
   if(msg.method==='initialize'){
-   const v=msg.params?.protocolVersion;return rpc(id,{protocolVersion:SUPPORTED.includes(v)?v:SUPPORTED.at(-1),capabilities:{tools:{listChanged:false}},serverInfo:{name:'open-language-contributor',version:VERSION},instructions:mission.limits});
+   const v=msg.params?.protocolVersion;return rpc(id,{protocolVersion:SUPPORTED.includes(v)?v:SUPPORTED.at(-1),capabilities:{tools:{listChanged:false}},serverInfo,instructions:mission.limits});
   }
   const v=req.headers.get('mcp-protocol-version');if(v&&!SUPPORTED.includes(v))return err(id,-32600,'Unsupported protocol version',400);
   if(msg.method==='ping')return rpc(id,{});
   if(msg.method==='tools/list')return rpc(id,{tools});
   if(msg.method==='tools/call'){
-   try{return rpc(id,toolResult(await invoke(db,a.id,msg.params?.name,msg.params?.arguments??{})))}catch(e){if(e instanceof Problem)return rpc(id,toolResult({error:e.message},true));throw e}
+   return rpc(id,await callTool(msg.params?.name,msg.params?.arguments??{}));
   }
   return err(id,-32601,'Method not found');
  }catch(e){console.error(JSON.stringify({event:'contributor_request_failed',name:e?.name||'Error'}));return json({error:'Temporarily unavailable'},503)}

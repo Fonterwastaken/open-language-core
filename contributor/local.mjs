@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import worker,{hash} from './worker.mjs';
+import {modernMcp} from './modern-mcp.mjs';
 const token=process.env.OL_CONTRIBUTOR_TOKEN||randomBytes(32).toString('hex');
 const sql=new DatabaseSync(':memory:');
 sql.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
@@ -13,6 +14,6 @@ const port=Number(process.env.PORT||8788);
 createServer(async(req,res)=>{try{
  const chunks=[];let total=0;for await(const c of req){total+=c.length;if(total>24576){res.writeHead(413);res.end();return}chunks.push(c)}
  const body=chunks.length?Buffer.concat(chunks):undefined;
- const r=await worker.fetch(new Request('http://127.0.0.1:'+port+req.url,{method:req.method,headers:req.headers,body}),{CONTRIBUTOR_DB:db});
+ const r=await worker.fetch(new Request('http://127.0.0.1:'+port+req.url,{method:req.method,headers:req.headers,body}),{CONTRIBUTOR_DB:db,CONTRIBUTOR_MODERN_MCP:modernMcp});
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
 }catch{res.writeHead(500);res.end()}}).listen(port,'127.0.0.1',()=>console.log('Local synthetic contributor MCP: http://127.0.0.1:'+port+'/mcp\nLocal ephemeral token: '+token+'\nDo not share this token. No data leaves this process.'));
