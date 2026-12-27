@@ -38,3 +38,12 @@ Start with the [open issues](https://github.com/Fonterwastaken/open-language-cor
 
 ## Licensing
 Original source code: Apache-2.0. Original rights-controlled example educational content: CC BY 4.0. No third-party audio, data, fonts or recordings are redistributed here.
+
+## Documentation
+- [Contributor quickstart](docs/CONTRIBUTOR-QUICKSTART.md) — two-minute local lifecycle demo
+- [Public repositories](docs/PUBLIC-REPOSITORIES.md) — core/OSS boundaries, canonical copies, drift guard
+- [Compatibility contracts](docs/COMPATIBILITY.md) — pack, evidence and MCP contracts
+- [Licensing audit](docs/LICENSING-AUDIT.md) — provenance findings for both public repos
+- [Scientific agenda](docs/SCIENCE-AGENDA.md) — hypotheses and measurement design (no efficacy claims)
+- [Launch readiness](docs/LAUNCH-READINESS.md) — gate matrix for the public architecture
+- [Private integration handoff](docs/PRIVATE-INTEGRATION-HANDOFF.md) — synchronization checklist for the application repo
