@@ -41,7 +41,7 @@ function prerequisites(pack:Pack,state:LearnerState,lesson:CourseLesson,candidat
  for(const id of lesson.competencyIds)visit(id);
  // Include answer-specific prerequisites even if the construction itself is
  // not yet eligible. Prefer canonical practice, not optional answer variants.
- for(let rounds=0;rounds<3;rounds++){for(const e of pack.exercises){if(e.partition==='assessment'||e.probeFor?.length||e.scenario||e.courseVariant||e.immersiveCue||!e.competencyIds.some(id=>ids.has(id)&&!courseDemonstrated(pack,state,id)))continue;for(const w of courseWords(pack,e))if(!introduced(state[w.skill]))visit(w.skill)}}
+ for(let rounds=0;rounds<3;rounds++){for(const e of pack.exercises){if(e.partition==='assessment'||e.probeFor?.length||e.scenario||e.courseVariant||e.immersiveCue||!e.competencyIds.some(id=>ids.has(id)&&!courseDemonstrated(pack,state,id)))continue;for(const dep of e.requiresCompetencies??[])if(!introduced(state[dep]))visit(dep);for(const w of courseWords(pack,e))if(!introduced(state[w.skill]))visit(w.skill)}}
  return ids;
 }
 /** A bounded diagnostic/repair loop. Candidates have already passed the
@@ -70,8 +70,17 @@ export function targetedIntervention(pack:Pack,state:LearnerState,candidates:Dec
  return undefined;
 }
 export function planGuidedCourse(pack:Pack,state:LearnerState,candidates:Decision[],seen:string[],events:readonly Evidence[],lessonId?:string,goal:LearningGoal='everyday',sessionEvents:readonly Evidence[]=events,now=events.reduce((latest,e)=>Math.max(latest,e.at),0),anchorId?:string):Exercise|null{
- const active=lessonId||anchorId?lessonById(pack,state,lessonId??anchorId)??activeLesson(pack,state):activeLesson(pack,state);const known=new Set(events.filter(e=>e.correct&&(e.confidence??1)>=.7).map(e=>e.exerciseId));const stageBySkill=new Map<string,Exercise>();for(const e of pack.exercises)if(e.guidedStage)for(const id of e.competencyIds)stageBySkill.set(id,e);
- const passed=(id:string)=>introduced(state[id])||!stageBySkill.has(id)||known.has(stageBySkill.get(id)!.id);
+ const active=lessonId||anchorId?lessonById(pack,state,lessonId??anchorId)??activeLesson(pack,state):activeLesson(pack,state);const known=new Set(events.filter(e=>e.correct&&(e.confidence??1)>=.7).map(e=>e.exerciseId));
+ // Only preparatory scaffolds can gate initial practice. A scaffold requiring
+ // the very competency it teaches is a subsequent rehearsal, not a prerequisite.
+ // Select all feasible introductory variants, rather than whichever happened
+ // to appear last in the compiled pack.
+ const stageBySkill=new Map<string,Exercise[]>();
+ for(const e of pack.exercises)if(e.guidedStage&&e.partition==='practice')for(const id of e.competencyIds){
+  if(e.requiresCompetencies?.includes(id)||!courseEligible(pack,e,state)||!(e.requiresCompetencies??[]).every(dep=>introduced(state[dep])))continue;
+  const stages=stageBySkill.get(id)??[];stages.push(e);stageBySkill.set(id,stages);
+ }
+ const passed=(id:string)=>introduced(state[id])||!stageBySkill.has(id)||stageBySkill.get(id)!.some(stage=>known.has(stage.id));
  const eligible=candidates.filter(d=>courseEligible(pack,d.exercise,state)).filter(d=>{const e=d.exercise;if(e.guidedStage)return e.competencyIds.some(id=>!passed(id));return e.competencyIds.every(passed)});
  if(!eligible.length)return null;
  if(!events.length&&!lessonId){const first=eligible.find(d=>d.exercise.id==='hello.1');if(first)return first.exercise}
@@ -91,6 +100,24 @@ export function planGuidedCourse(pack:Pack,state:LearnerState,candidates:Decisio
  if(mix&&!(anchorId&&active?.lesson.complete&&seen.length))return mix;
  // Keep one teaching objective in a session. Finish with a new application, if available.
  if(anchorId&&active?.lesson.complete&&seen.length){
+  // The initial greeting should end in use, not a series of recognition
+  // drills. If the authored greeting sentence needs exactly one additional
+  // word, teach that word deliberately before offering the sentence.
+  // Never unlock a blocked answer, skip a scaffold or extend a struggling run.
+  if(active.lesson.id==='first-greeting'&&seen.length<=16&&!recentPractice(pack,sessionEvents,4).some(({e})=>!e.correct)){
+   const constructions=pack.exercises.filter(e=>e.partition==='practice'&&e.type==='construct'&&!e.guidedStage&&!e.probeFor?.length&&!e.choices&&e.competencyIds.some(id=>active.lesson.competencyIds.includes(id)));
+   const independentlyApplied=sessionEvents.some(v=>v.correct&&!v.hintsUsed&&(v.confidence??1)>=.7&&constructions.some(e=>e.id===v.exerciseId));
+   if(!independentlyApplied){
+    const ready=eligible.find(d=>constructions.includes(d.exercise)&&!seen.includes(d.exercise.id));
+    if(ready)return ready.exercise;
+    for(const e of constructions){
+     const missing=[...new Set([...(e.requiresCompetencies??[]),...courseWords(pack,e).map(w=>w.skill)])].filter(id=>!introduced(state[id]));
+     if(missing.length!==1||e.competencyIds.some(id=>!introduced(state[id])))continue;
+     const bridge=eligible.find(d=>d.exercise.competencyIds.length===1&&d.exercise.competencyIds[0]===missing[0]&&!d.exercise.probeFor?.length&&!d.exercise.scenario&&!d.exercise.courseVariant&&!d.exercise.immersiveCue&&!seen.includes(d.exercise.id));
+     if(bridge)return bridge.exercise;
+    }
+   }
+  }
   const applied=sessionEvents.some(v=>v.correct&&!v.hintsUsed&&(v.confidence??1)>=.7&&pack.exercises.some(e=>e.id===v.exerciseId&&(e.courseVariant||e.scenario||e.immersiveCue)&&e.competencyIds.some(id=>active.lesson.competencyIds.includes(id))));
   if(applied)return null;
   const application=eligible.filter(d=>!seen.includes(d.exercise.id)&&(d.exercise.courseVariant||d.exercise.scenario||d.exercise.immersiveCue)&&d.exercise.competencyIds.some(id=>active.lesson.competencyIds.includes(id)));
@@ -114,3 +141,4 @@ export function planGuidedCourse(pack:Pack,state:LearnerState,candidates:Decisio
 /** Review mode is retrieval-only: no new words and no guided recognition/tiles. */
 export function reviewCandidates(pack:Pack,state:LearnerState,candidates:Decision[],now:number,seen:string[]=[]){const previous=pack.exercises.find(e=>e.id===seen.at(-1));const eligible=candidates.filter(d=>!d.exercise.guidedStage&&!d.exercise.probeFor?.length&&courseEligible(pack,d.exercise,state)&&d.exercise.competencyIds.every(id=>introduced(state[id]))&&d.exercise.competencyIds.some(id=>state[id].recentFailure||state[id].transferRepair||dueAt(state[id].memory)<=now||channelDue(state[id].knowledge??{},now,candidateChannels(pack,d.exercise))));const spaced=eligible.filter(d=>!previous?.competencyIds.some(id=>d.exercise.competencyIds.includes(id)));const pool=spaced.length?spaced:eligible;const productive=new Set(pack.competencies.filter(c=>['recall','writing','production'].includes(c.modality)).map(c=>c.id));return pool.sort((a,b)=>{const priority=(d:Decision)=>Math.max(...d.exercise.competencyIds.map(id=>{const s=state[id];return (s.recentFailure||s.transferRepair?2:0)+Math.min(3,Math.max(0,now-dueAt(s.memory))/86400000)}));const production=(d:Decision)=>!d.exercise.choices&&d.exercise.competencyIds.some(id=>productive.has(id))?1:0;return priority(b)-priority(a)||production(b)-production(a)||lexicalContextPriority(b.exercise,state)-lexicalContextPriority(a.exercise,state)||b.score-a.score})}
 export function validCourseFocus(pack:Pack,topic:string){return topic==='review'||topic.startsWith('repair:')&&pack.competencies.some(c=>c.id===topic.slice(7))||topic.startsWith('lesson:')&&!!pack.learningContent?.curriculum?.some(m=>m.lessons.some(l=>l.id===topic.slice(7)))}
+
